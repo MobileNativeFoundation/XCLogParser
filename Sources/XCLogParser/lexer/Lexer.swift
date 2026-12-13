@@ -184,6 +184,10 @@ public final class Lexer {
             return nil
         }
         let element = value - 1
+        guard element >= 0, element < classNames.count else {
+            print("error parsing classNameRef: index \(value) out of range")
+            return nil
+        }
         let className = classNames[element]
         return .classNameRef(className)
     }
