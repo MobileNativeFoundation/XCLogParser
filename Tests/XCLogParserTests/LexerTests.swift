@@ -48,6 +48,30 @@ class LexerTests: XCTestCase {
         XCTAssertEqual(classNameReferenceToken, Token.classNameRef("IDEActivityLogSection"))
     }
 
+    func testTokenizeClassNameRefOutOfRangeThrows() {
+        // A classNameRef (`@`) points to a previously seen className by its 1-based index.
+        // When the referenced index does not exist (e.g. a truncated or corrupted log where
+        // the reference appears before any className, or points past the end), the lexer must
+        // throw an error instead of crashing with an out-of-bounds access.
+        let referenceBeforeAnyClassName = "SLF01@"
+        XCTAssertThrowsError(try Lexer(filePath: "dummy.xcactivitylog")
+            .tokenize(contents: referenceBeforeAnyClassName,
+                      redacted: false,
+                      withoutBuildSpecificInformation: false))
+
+        let zeroReference = "SLF09#21%IDEActivityLogSection0@"
+        XCTAssertThrowsError(try Lexer(filePath: "dummy.xcactivitylog")
+            .tokenize(contents: zeroReference,
+                      redacted: false,
+                      withoutBuildSpecificInformation: false))
+
+        let referencePastEnd = "SLF09#21%IDEActivityLogSection2@"
+        XCTAssertThrowsError(try Lexer(filePath: "dummy.xcactivitylog")
+            .tokenize(contents: referencePastEnd,
+                      redacted: false,
+                      withoutBuildSpecificInformation: false))
+    }
+
     func testTokenizeString() throws {
         let logContents = "SLF09#21%IDEActivityLogSection1@39\"Xcode.IDEActivityLogDomainType.BuildLog"
         let tokens = try lexer.tokenize(contents: logContents, redacted: false, withoutBuildSpecificInformation: false)
